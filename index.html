@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026年1月 夜晚預約日曆 (日系簡約風)</title>
+    <style>
+        /* --- 2. CSS 樣式 (日系簡約風) --- */
+        body {
+            font-family: 'Helvetica Neue', 'Hiragino Sans', 'Noto Sans TC', sans-serif;
+            background-color: #F8F8F8;
+            display: flex;
+            justify-content: center;
+            padding: 40px 15px;
+            margin: 0;
+        }
+
+        .calendar-container {
+            width: 100%;
+            max-width: 650px;
+            background-color: #FFFFFF;
+            padding: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border-radius: 8px;
+        }
+
+        /* --- 標題區 --- */
+        .calendar-header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .instruction {
+            display: block;
+            color: #999999;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        .month-title {
+            font-size: 1.8em;
+            font-weight: 300;
+            color: #333333;
+            margin: 0;
+        }
+
+        /* --- 星期列與網格 --- */
+        .weekdays, .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+        }
+
+        .weekdays span {
+            color: #666666;
+            padding: 10px 0;
+            font-size: 0.9em;
+            border-bottom: 1px solid #EEEEEE;
+        }
+
+        /* --- 日期方格 (Date Cell) --- */
+        .date-cell {
+            position: relative;
+            padding: 15px 5px;
+            border: 1px solid #EEEEEE;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            height: 60px;
+        }
+
+        .date-number {
+            position: absolute;
+            top: 5px;
+            left: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333333;
+        }
+
+        /* 非本月或非重點日期 */
+        .inactive .date-number {
+            color: #BBBBBB !important;
+            pointer-events: none;
+        }
+        .inactive {
+            background-color: #FAFAFA;
+        }
+
+        /* --- 互動狀態 --- */
+        .date-cell:not(.booked):hover {
+            background-color: #F0F0F0;
+        }
+
+        /* 已約狀態 (BOOKED) */
+        .booked {
+            background-color: #EFEFEF; 
+            color: #A33333; 
+        }
+        .booked .date-number {
+            color: #333333;
+        }
+
+        /* 交叉標記 */
+        .check-mark {
+            display: none;
+            position: absolute;
+            bottom: 5px;
+            right: 8px;
+            font-size: 1.5em; 
+            font-weight: bold;
+            color: #D35400;
+        }
+        .booked .check-mark {
+            display: block;
+        }
+
+        /* --- 底部按鈕 --- */
+        .footer-note {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .footer-note p {
+            color: #999999;
+            font-size: 0.9em;
+            margin-bottom: 15px;
+        }
+        button {
+            background-color: #999999;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #777777;
+        }
+    </style>
+</head>
+<body>
+    <div class="calendar-container">
+        <header class="calendar-header">
+            <span class="instruction">請剔選您**已約定**夜晚的日期 (❌)</span>
+            <h1 class="month-title">一月 4日 - 28日</h1>
+        </header>
+
+        <div class="weekdays">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+        </div>
+
+        <div class="calendar-grid" id="calendarGrid">
+            </div>
+
+        <div class="footer-note">
+            <p>點擊日期即可切換「已約」/「可約」狀態。</p>
+            <button onclick="downloadResults()">下載可約清單 (TXT)</button> </div>
+    </div>
+    
+    <script>
+        /* --- 3. JavaScript 邏輯 --- */
+        const START_DATE = 4;
+        const END_DATE = 28;
+        const MONTH = 1; 
+        const YEAR = 2026;
+        const grid = document.getElementById('calendarGrid');
+
+        // --- 1. 日期生成與渲染 (與之前相同) ---
+        function renderCalendar() {
+            const firstDayOfMonth = new Date(YEAR, MONTH - 1, 1).getDay(); 
+            const totalDays = new Date(YEAR, MONTH, 0).getDate(); 
+
+            // 填充空白格子
+            for (let i = 0; i < firstDayOfMonth; i++) {
+                const inactiveCell = document.createElement('div');
+                inactiveCell.className = 'date-cell inactive';
+                grid.appendChild(inactiveCell);
+            }
+
+            // 填充所有日期
+            for (let day = 1; day <= totalDays; day++) {
+                const cell = document.createElement('div');
+                cell.className = 'date-cell';
+                cell.setAttribute('data-date', `${YEAR}/${MONTH}/${day}`);
+                
+                const isTargetDate = (day >= START_DATE && day <= END_DATE);
+
+                if (!isTargetDate) {
+                    cell.classList.add('inactive');
+                } else {
+                    cell.addEventListener('click', toggleBooked);
+                }
+
+                cell.innerHTML = `
+                    <span class="date-number">${day}</span>
+                    <span class="check-mark">✕</span> 
+                `;
+                
+                grid.appendChild(cell);
+            }
+        }
+
+        // --- 2. 點擊切換狀態 (與之前相同) ---
+        function toggleBooked(event) {
+            const cell = event.currentTarget;
+            cell.classList.toggle('booked');
+        }
+
+        // --- 3. 下載結果功能 (邏輯已反轉) ---
+        function downloadResults() {
+            // 選擇 "未" 被標記為 .booked 的日期方格
+            const availableCells = document.querySelectorAll('.date-cell:not(.booked):not(.inactive)');
+            
+            if (availableCells.length === 0) {
+                alert('您已剔選所有日期，目前沒有可約夜晚。');
+                return;
+            }
+
+            // 更改標題以反映「可約」的資訊
+            let resultsText = `[2026年1月4日-28日 - ✅ 可約夜晚清單 (Available)]\n`;
+            
+            availableCells.forEach(cell => {
+                const dateAttr = cell.getAttribute('data-date');
+                const dateObj = new Date(dateAttr);
+                
+                const dateString = new Intl.DateTimeFormat('zh-Hant', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric', 
+                    weekday: 'short' 
+                }).format(dateObj);
+
+                // 輸出 ✅ 符號
+                resultsText += `- ✅ ${dateString}\n`;
+            });
+
+            // --- 下載邏輯 ---
+            const filename = "2026_Jan_Available_Dates.txt"; // 更改檔案名稱
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(resultsText));
+            element.setAttribute('download', filename);
+
+            element.style.display = 'none';
+            document.body.appendChild(element);
+
+            element.click(); 
+
+            document.body.removeChild(element);
+            
+            alert(`✅ 已成功生成並下載檔案：${filename}`);
+        }
+
+        // 啟動日曆
+        window.onload = renderCalendar;
+    </script>
+</body>
+</html>
